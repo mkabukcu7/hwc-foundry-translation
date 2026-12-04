@@ -1,17 +1,14 @@
 # SPDX-License-Identifier: MIT
-"""Context-aware text translation through a configurable Foundry model deployment."""
+"""Context-aware text translation through a Foundry agent or model deployment."""
 
 import json
-from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from agents.translation import PROMPT
 from services.chunking import encoding
 from services.config import ExternalServiceError, integer
 from services.translation_model import invoke_translation_model
-
-ROOT = Path(__file__).resolve().parents[1]
-PROMPT = ROOT / "prompts" / "contextual_translation.md"
 
 
 class TranslationItem(BaseModel):
@@ -167,6 +164,7 @@ def translate(
         "jobId": job_id,
         "model": usage[0]["model"],
         "responseModel": usage[0]["responseModel"],
+        **{key: usage[0][key] for key in ("agentName", "agentVersion") if key in usage[0]},
         **totals,
         "durationSeconds": sum(item["durationSeconds"] for item in usage),
         "calls": usage,

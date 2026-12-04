@@ -1,6 +1,6 @@
 # HWC marketing document translation
 
-Translate one DOCX, PPTX, XLSX, or PDF into up to ten target languages. The default engine is Azure Translator. An optional Microsoft Foundry deployment translates extracted text through the Responses API. There is no automated quality gate.
+Translate one DOCX, PPTX, XLSX, or PDF into up to ten target languages. The default engine is Azure Translator. The optional LLM engine translates extracted text through a pinned Microsoft Foundry prompt agent, or a direct model deployment when no agent is configured. There is no automated quality gate.
 
 ```text
 Client → Entra-protected API → Durable Functions
@@ -25,6 +25,7 @@ Default `SUPPORTED_LANGUAGES`: `en,fr,de,es,it,pt,pt-PT,nl,pl,sv,da,nb,fi`. Chan
 | `TRANSLATOR_ENDPOINT`, `DOCINTEL_ENDPOINT` | Translator and PDF extraction |
 | `SUPPORTED_LANGUAGES` | Enabled source and target codes |
 | `FOUNDRY_MODEL_ENDPOINT`, `TRANSLATION_MODEL_NAME`, `TRANSLATION_REASONING_EFFORT` | Optional Responses deployment |
+| `FOUNDRY_PROJECT_ENDPOINT`, `TRANSLATION_AGENT_NAME`, `TRANSLATION_AGENT_VERSION` | Optional pinned prompt agent; set all three to use Agent Service instead of the model endpoint |
 | `GLOSSARY_MODE`, `GLOSSARY_PATH` | Static terminology or disabled |
 | `TRANSLATOR_CHARACTER_RATE`, `LLM_INPUT_RATE`, `LLM_OUTPUT_RATE` | Optional USD rates per million units |
 | `API_CLIENT_ID`, `API_ALLOWED_AUDIENCE`, `SHAREPOINT_HOSTS` | API audience and approved URL download hosts |
@@ -34,6 +35,26 @@ Default `SUPPORTED_LANGUAGES`: `en,fr,de,es,it,pt,pt-PT,nl,pl,sv,da,nb,fi`. Chan
 The deployment entry point is `azd up`. Before running it, register the API in Entra as described in the [Copilot Studio guide](./docs/copilot-studio-setup.md), select your subscription and region, and set `API_CLIENT_ID` and `API_ALLOWED_AUDIENCE` in the azd environment. Foundry is off by default; enabling it also requires a supported model, version and SKU. After deployment, smoke-test user authentication and both translation directions before enabling customer traffic. No live deployment was validated for this release.
 
 Reports contain available usage and timings by target, plus output paths. Translator usage is measured in characters; model usage is measured in input and output tokens. Rates are optional: leave them blank for unknown estimates. These estimates are not Azure invoices and exclude infrastructure and extraction charges.
+
+## Foundry translation agent
+
+Select the `llm` engine and set the three agent settings above to invoke an existing, pinned agent version using the project Responses API. `TRANSLATION_MODEL_NAME` remains required for deployment metadata and publishing; keep it consistent with the agent's model deployment. Partial agent configuration fails explicitly, and agent errors never fall back to a direct model or Translator. Leave all three agent settings blank to retain direct-model mode.
+
+The reproducible [agent definition](./src/agents/translation.py) uses the existing [translation instructions](./src/prompts/contextual_translation.md) and [strict output schema](./src/schemas/contextual_translation.schema.json), with no tools. The pinned agent owns its model, instructions, schema, and reasoning effort; the API does not permit instruction overrides. Publish and pin a new version after changing those settings or source files. Each batch is independent, requests `store=False`, and does not create a conversation. Usage reports include the agent name and pinned version.
+
+To publish a new version from this source, sign in with `az login`, then run in PowerShell:
+
+```powershell
+Get-Content .env | ForEach-Object {
+    if ($_ -match '^([A-Z][A-Z0-9_]*)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
+}
+$env:PYTHONPATH = "$(Get-Location);$(Join-Path (Get-Location) 'src')"
+.\.venv\Scripts\python.exe -m scripts.publish_translation_agent
+```
+
+Publishing creates a new immutable version; it does not change `.env` or switch running deployments. Set `TRANSLATION_AGENT_VERSION` to the returned version when ready. Runtime never creates or updates agents.
+
+For Azure Functions, set the agent settings and `TRANSLATION_MODEL_NAME` in the azd environment before provisioning; the infrastructure forwards them to the Function App. When reusing an existing project, grant the Function App managed identity the Foundry User role on that project separately. `DEPLOY_LLM_ENGINE` controls creation of a new model resource, not invocation of an existing agent. Agent Service retention policies also apply; `store=False` is not a guarantee of zero service-side retention.
 
 ## Limitations
 

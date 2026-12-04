@@ -3,6 +3,7 @@ import os
 from dataclasses import dataclass
 from math import isfinite
 
+from agents.translation import reasoning_effort
 from services.config import ConfigurationError, required
 
 ENGINES = ("translator", "llm")
@@ -16,17 +17,28 @@ class EngineConfig:
     reasoning_effort: str | None = None
 
 
+def agent_reference():
+    names = ("FOUNDRY_PROJECT_ENDPOINT", "TRANSLATION_AGENT_NAME", "TRANSLATION_AGENT_VERSION")
+    if not any(os.getenv(name, "").strip() for name in names):
+        return None
+    for name in names:
+        required(name)
+    return {
+        "type": "agent_reference",
+        "name": required("TRANSLATION_AGENT_NAME"),
+        "version": required("TRANSLATION_AGENT_VERSION"),
+    }
+
+
 def config(engine="translator"):
     if engine == "translator":
         return EngineConfig(engine, "Azure Translator NMT")
     if engine != "llm":
         raise ConfigurationError("Engine must be translator or llm")
     deployment = required("TRANSLATION_MODEL_NAME")
-    required("FOUNDRY_MODEL_ENDPOINT")
-    effort = os.getenv("TRANSLATION_REASONING_EFFORT", "").strip() or "low"
-    if effort not in {"none", "low", "medium", "high"}:
-        raise ConfigurationError("TRANSLATION_REASONING_EFFORT must be none, low, medium, or high")
-    return EngineConfig(engine, deployment, deployment, effort)
+    if agent_reference() is None:
+        required("FOUNDRY_MODEL_ENDPOINT")
+    return EngineConfig(engine, deployment, deployment, reasoning_effort())
 
 
 def _rate(name):

@@ -50,6 +50,19 @@ param foundryModelSku string = 'Standard'
 param foundryModelCapacity int = 1
 
 param deployLlmEngine bool = false
+
+@description('Optional existing Foundry project endpoint. Configure together with the agent name and version.')
+param foundryProjectEndpoint string = ''
+
+@description('Optional existing Foundry prompt-agent name.')
+param translationAgentName string = ''
+
+@description('Optional pinned Foundry prompt-agent version.')
+param translationAgentVersion string = ''
+
+@description('Model deployment name used for agent metadata and publishing in the existing project.')
+param translationModelName string = ''
+
 param supportedLanguages string = 'en,fr,de,es,it,pt,pt-PT,nl,pl,sv,da,nb,fi'
 
 @minValue(1)
@@ -232,12 +245,15 @@ module api './app/api.bicep' = {
       MAX_MULTIPART_MB: string(maxMultipartMb)
       SUPPORTED_LANGUAGES: supportedLanguages
       FOUNDRY_MODEL_ENDPOINT: aiServices.outputs.modelEndpoint
+      FOUNDRY_PROJECT_ENDPOINT: foundryProjectEndpoint
+      TRANSLATION_AGENT_NAME: translationAgentName
+      TRANSLATION_AGENT_VERSION: translationAgentVersion
       SHAREPOINT_HOSTS: sharePointHosts
       SLIDE_RENDER_URL: slideRenderUrl
       SLIDE_RENDER_SCOPE: slideRenderScope
       TRANSLATOR_ENDPOINT: aiServices.outputs.translatorEndpoint
       DOCINTEL_ENDPOINT: aiServices.outputs.documentIntelligenceEndpoint
-      TRANSLATION_MODEL_NAME: aiServices.outputs.deploymentName
+      TRANSLATION_MODEL_NAME: empty(translationModelName) ? aiServices.outputs.deploymentName : translationModelName
       STORAGE_BLOB_ENDPOINT: storage.outputs.primaryBlobEndpoint
       STORAGE_QUEUE_ENDPOINT: replace(storage.outputs.primaryBlobEndpoint, '.blob.', '.queue.')
       STORAGE_TABLE_ENDPOINT: replace(storage.outputs.primaryBlobEndpoint, '.blob.', '.table.')
@@ -304,7 +320,7 @@ output AZURE_FUNCTION_NAME string = api.outputs.SERVICE_API_NAME
 output API_BASE_URL string = 'https://${functionAppName}.azurewebsites.net/api'
 output TRANSLATOR_ENDPOINT string = aiServices.outputs.translatorEndpoint
 output DOCINTEL_ENDPOINT string = aiServices.outputs.documentIntelligenceEndpoint
-output TRANSLATION_MODEL_NAME string = aiServices.outputs.deploymentName
+output TRANSLATION_MODEL_NAME string = empty(translationModelName) ? aiServices.outputs.deploymentName : translationModelName
 output STORAGE_BLOB_ENDPOINT string = storage.outputs.primaryBlobEndpoint
 output STORAGE_QUEUE_ENDPOINT string = replace(storage.outputs.primaryBlobEndpoint, '.blob.', '.queue.')
 output STORAGE_TABLE_ENDPOINT string = replace(storage.outputs.primaryBlobEndpoint, '.blob.', '.table.')

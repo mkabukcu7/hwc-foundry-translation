@@ -6,6 +6,7 @@ azure-monitor-opentelemetry-exporter>=1.0.0b59,<2
 azure-storage-blob>=12.26,<13
 azure-data-tables>=12.7,<13
 azure-ai-documentintelligence>=1.0.2,<2
+azure-ai-projects>=2.3,<3
 openai>=2.35,<3
 httpx>=0.23,<1
 requests>=2.32,<3
