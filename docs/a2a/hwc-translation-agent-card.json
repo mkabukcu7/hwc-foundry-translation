@@ -1,9 +1,9 @@
 {
-  "name": "hwc-translation-agent",
+  "name": "hwc-translation-agent-demo",
   "description": "Translates HWC marketing text accurately while applying approved terminology.",
   "protocolVersion": "0.3.0",
   "version": "1.0",
-  "url": "https://admin-2684-resource.services.ai.azure.com/api/projects/admin-2684/agents/hwc-translation-agent/endpoint/protocols/a2a",
+  "url": "https://admin-2684-resource.services.ai.azure.com/api/projects/admin-2684/agents/hwc-translation-agent-demo/endpoint/protocols/a2a",
   "capabilities": {
     "streaming": false,
     "pushNotifications": false,
